@@ -1,316 +1,392 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EarnCircle</title>
+    <title>EarnCircle | Financial Growth</title>
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
 <div class="app">
 
-    <!-- SIDEBAR -->
     <aside class="sidebar">
         <h2 class="logo">Earn<span>Circle</span></h2>
-
-        <p class="menu-title">MENU</p>
+        <p class="menu-title">WORKSPACE</p>
 
         <button class="nav-btn active" data-page="dashboard">Dashboard</button>
-        <button class="nav-btn" data-page="earnings">My Earnings</button>
+        <button class="nav-btn" data-page="finances">Financial Overview</button>
+        <button class="nav-btn" data-page="earnings">Income</button>
+        <button class="nav-btn" data-page="expenses">Expenses</button>
+        <button class="nav-btn" data-page="debts">Debt Tracker</button>
+
+        <p class="menu-title second-menu">COMMUNITY</p>
         <button class="nav-btn" data-page="leaderboard">Leaderboard</button>
         <button class="nav-btn" data-page="challenges">Challenges</button>
         <button class="nav-btn" data-page="profile">My Profile</button>
 
         <div class="sidebar-bottom">
-            <p>Small progress.</p>
-            <p>Big achievements.</p>
+            <p>Track your money.</p>
+            <p>Build your future.</p>
         </div>
     </aside>
 
-
-    <!-- MAIN CONTENT -->
     <main class="main">
 
         <header class="topbar">
             <div>
                 <h2 id="pageTitle">Dashboard</h2>
-                <p class="subtitle">Track your progress. Grow together.</p>
+                <p class="subtitle">Your personal financial growth space.</p>
             </div>
-
             <div class="user-info">
                 <span id="topName">User</span>
                 <div class="avatar" id="topAvatar">U</div>
             </div>
         </header>
 
-
         <!-- DASHBOARD -->
         <section id="dashboard" class="page active">
 
             <div class="welcome">
                 <div>
-                    <p>WELCOME BACK</p>
-                    <h1>Keep growing, <span id="welcomeName">User</span>!</h1>
-                    <p>Your progress starts with consistency.</p>
+                    <p>WELCOME TO EARN CIRCLE</p>
+                    <h1>Welcome back, <span id="welcomeName">User</span>!</h1>
+                    <p>Understand your money. Make better progress.</p>
                 </div>
-
-                <button class="primary-btn" onclick="openEarningForm()">
-                    + Add Earnings
+                <button class="primary-btn" onclick="openRecordForm('income')">
+                    + Add Transaction
                 </button>
             </div>
 
-
             <div class="stats-grid">
-
                 <div class="stat-card">
-                    <p>Total Earnings</p>
-                    <h2 id="totalEarnings">₹0</h2>
-                    <small>All recorded earnings</small>
+                    <p>Total Income</p>
+                    <h2 class="positive" id="totalIncome">₹0</h2>
+                    <small>All recorded income</small>
                 </div>
-
                 <div class="stat-card">
-                    <p>This Month</p>
-                    <h2 id="monthlyEarnings">₹0</h2>
-                    <small>Current month</small>
+                    <p>Total Expenses</p>
+                    <h2 id="totalExpenses">₹0</h2>
+                    <small>All recorded spending</small>
                 </div>
-
                 <div class="stat-card">
-                    <p>Records</p>
-                    <h2 id="totalRecords">0</h2>
-                    <small>Earnings entries</small>
+                    <p>You Owe</p>
+                    <h2 class="negative" id="totalBorrowed">₹0</h2>
+                    <small>Outstanding borrowed money</small>
                 </div>
-
                 <div class="stat-card">
-                    <p>Monthly Goal</p>
-                    <h2 id="goalProgress">0%</h2>
-                    <small>Goal completion</small>
+                    <p>Owed To You</p>
+                    <h2 class="positive" id="totalLent">₹0</h2>
+                    <small>Outstanding lent money</small>
                 </div>
-
             </div>
 
+            <div class="balance-card">
+                <div>
+                    <p>YOUR NET CASH BALANCE</p>
+                    <h1 id="netBalance">₹0</h1>
+                    <small>Income minus expenses</small>
+                </div>
+                <div class="balance-divider"></div>
+                <div>
+                    <p>ADJUSTED FINANCIAL POSITION</p>
+                    <h2 id="adjustedPosition">₹0</h2>
+                    <small>After outstanding debt is considered</small>
+                </div>
+            </div>
 
             <div class="content-grid">
-
                 <div class="panel">
                     <div class="panel-heading">
-                        <h3>Recent Earnings</h3>
-                        <button class="text-btn" onclick="showPage('earnings')">
-                            View All
-                        </button>
+                        <h3>Income vs Expenses</h3>
+                        <span class="muted">Last 6 months</span>
                     </div>
-
-                    <div id="recentEarnings"></div>
+                    <div id="dashboardChart" class="chart"></div>
+                    <div class="legend">
+                        <span><i class="dot income-dot"></i> Income</span>
+                        <span><i class="dot expense-dot"></i> Expenses</span>
+                    </div>
                 </div>
-
 
                 <div class="panel">
-                    <h3>Monthly Goal</h3>
-
-                    <h1 id="goalAmount">₹10,000</h1>
-
-                    <div class="progress-bar">
-                        <div id="goalBar"></div>
+                    <h3>Monthly Summary</h3>
+                    <p class="muted">This month's financial activity</p>
+                    <div class="summary-line">
+                        <span>Income</span>
+                        <strong class="positive" id="monthIncome">₹0</strong>
                     </div>
-
-                    <p id="goalMessage">Keep moving forward!</p>
-
-                    <button class="secondary-btn" onclick="showPage('profile')">
-                        Edit Goal
-                    </button>
+                    <div class="summary-line">
+                        <span>Expenses</span>
+                        <strong id="monthExpenses">₹0</strong>
+                    </div>
+                    <div class="summary-line">
+                        <span>Remaining</span>
+                        <strong id="monthRemaining">₹0</strong>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="expenseBar"></div>
+                    </div>
+                    <p class="muted" id="expenseMessage">Start recording your activity.</p>
                 </div>
+            </div>
 
+            <div class="panel recent-panel">
+                <div class="panel-heading">
+                    <h3>Recent Activity</h3>
+                    <button class="text-btn" onclick="showPage('finances')">View All</button>
+                </div>
+                <div id="recentActivity"></div>
             </div>
 
         </section>
 
-
-        <!-- EARNINGS -->
-        <section id="earnings" class="page">
-
+        <!-- FINANCIAL OVERVIEW -->
+        <section id="finances" class="page">
             <div class="section-heading">
                 <div>
-                    <h1>My Earnings</h1>
-                    <p>Keep track of every achievement.</p>
+                    <h1>Financial Overview</h1>
+                    <p>See how your financial position changes over time.</p>
                 </div>
-
-                <button class="primary-btn" onclick="openEarningForm()">
-                    + Add Earnings
-                </button>
             </div>
 
             <div class="panel">
+                <div class="panel-heading">
+                    <h3>Monthly Income & Expenses</h3>
+                    <span class="muted">Last 6 months</span>
+                </div>
+                <div id="financeChart" class="chart large-chart"></div>
+                <div class="legend">
+                    <span><i class="dot income-dot"></i> Income</span>
+                    <span><i class="dot expense-dot"></i> Expenses</span>
+                </div>
+            </div>
 
+            <div class="content-grid overview-grid">
+                <div class="panel">
+                    <h3>Outstanding Debt</h3>
+                    <p class="muted">Money borrowed compared with money lent.</p>
+                    <div id="debtChart" class="debt-chart"></div>
+                    <div class="summary-line">
+                        <span>You owe</span>
+                        <strong class="negative" id="overviewBorrowed">₹0</strong>
+                    </div>
+                    <div class="summary-line">
+                        <span>Owed to you</span>
+                        <strong class="positive" id="overviewLent">₹0</strong>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>Financial Position</h3>
+                    <div class="summary-line">
+                        <span>Total income</span>
+                        <strong class="positive" id="overviewIncome">₹0</strong>
+                    </div>
+                    <div class="summary-line">
+                        <span>Total expenses</span>
+                        <strong id="overviewExpenses">₹0</strong>
+                    </div>
+                    <div class="summary-line">
+                        <span>Net cash balance</span>
+                        <strong id="overviewCash">₹0</strong>
+                    </div>
+                    <div class="summary-line">
+                        <span>Adjusted position</span>
+                        <strong id="overviewAdjusted">₹0</strong>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- INCOME -->
+        <section id="earnings" class="page">
+            <div class="section-heading">
+                <div>
+                    <h1>Income</h1>
+                    <p>Record money you receive.</p>
+                </div>
+                <button class="primary-btn" onclick="openRecordForm('income')">+ Add Income</button>
+            </div>
+            <div class="panel">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>Source</th><th>Date</th><th>Amount</th><th>Action</th></tr>
+                        </thead>
+                        <tbody id="incomeTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- EXPENSES -->
+        <section id="expenses" class="page">
+            <div class="section-heading">
+                <div>
+                    <h1>Expenses</h1>
+                    <p>Record and understand your spending.</p>
+                </div>
+                <button class="primary-btn" onclick="openRecordForm('expense')">+ Add Expense</button>
+            </div>
+            <div class="panel">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>Category</th><th>Date</th><th>Amount</th><th>Action</th></tr>
+                        </thead>
+                        <tbody id="expenseTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- DEBTS -->
+        <section id="debts" class="page">
+            <div class="section-heading">
+                <div>
+                    <h1>Debt Tracker</h1>
+                    <p>Track money you borrow and money you lend.</p>
+                </div>
+                <button class="primary-btn" onclick="openRecordForm('borrowed')">+ Add Debt</button>
+            </div>
+
+            <div class="stats-grid two-stats">
+                <div class="stat-card">
+                    <p>Outstanding Borrowed</p>
+                    <h2 class="negative" id="debtBorrowedCard">₹0</h2>
+                </div>
+                <div class="stat-card">
+                    <p>Outstanding Lent</p>
+                    <h2 class="positive" id="debtLentCard">₹0</h2>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-heading"><h3>Debt Records</h3></div>
                 <div class="table-wrapper">
                     <table>
                         <thead>
                             <tr>
-                                <th>Source</th>
-                                <th>Date</th>
-                                <th>Amount</th>
-                                <th>Action</th>
+                                <th>Type</th><th>Person</th><th>Original</th>
+                                <th>Outstanding</th><th>Action</th>
                             </tr>
                         </thead>
-
-                        <tbody id="earningsTable"></tbody>
+                        <tbody id="debtTable"></tbody>
                     </table>
                 </div>
-
             </div>
-
         </section>
-
 
         <!-- LEADERBOARD -->
         <section id="leaderboard" class="page">
-
             <div class="section-heading">
                 <div>
                     <h1>Leaderboard</h1>
                     <p>Compete, improve and grow together.</p>
                 </div>
             </div>
-
             <div class="panel">
-                <h3>Monthly Rankings</h3>
+                <h3>Monthly Income Rankings</h3>
                 <div id="leaderboardList"></div>
+                <p class="muted">Sample participants only. Online rankings are not connected yet.</p>
             </div>
-
-            <p class="notice">
-                Demo leaderboard: other participants are sample users.
-            </p>
-
         </section>
-
 
         <!-- CHALLENGES -->
         <section id="challenges" class="page">
-
             <div class="section-heading">
                 <div>
                     <h1>Challenges</h1>
                     <p>Set goals and challenge yourself.</p>
                 </div>
             </div>
-
             <div class="challenge-grid">
-
-                <div class="panel challenge-card">
-                    <span class="challenge-icon">🎯</span>
+                <div class="panel">
                     <h3>First ₹1,000</h3>
-                    <p>Record your first ₹1,000 in earnings.</p>
-                    <h2>₹1,000</h2>
-                    <div class="progress-bar">
-                        <div id="challengeOneBar"></div>
-                    </div>
-                    <p id="challengeOneText">0% completed</p>
+                    <p class="muted">Record your first ₹1,000 in income.</p>
+                    <h2 id="challengeIncome">₹0 / ₹1,000</h2>
+                    <div class="progress-bar"><div id="challengeOneBar"></div></div>
                 </div>
-
-                <div class="panel challenge-card">
-                    <span class="challenge-icon">🚀</span>
-                    <h3>Monthly Growth</h3>
-                    <p>Reach your monthly earnings goal.</p>
-                    <h2 id="challengeGoal">₹10,000</h2>
-                    <div class="progress-bar">
-                        <div id="challengeTwoBar"></div>
-                    </div>
-                    <p id="challengeTwoText">0% completed</p>
+                <div class="panel">
+                    <h3>Monthly Goal</h3>
+                    <p class="muted">Reach your monthly income goal.</p>
+                    <h2 id="challengeGoal">₹0</h2>
+                    <div class="progress-bar"><div id="challengeTwoBar"></div></div>
                 </div>
-
             </div>
-
         </section>
-
 
         <!-- PROFILE -->
         <section id="profile" class="page">
-
             <div class="section-heading">
                 <div>
                     <h1>My Profile</h1>
-                    <p>Manage your EarnCircle account.</p>
+                    <p>Manage your profile and preferences.</p>
                 </div>
             </div>
-
             <div class="panel profile-panel">
-
                 <div class="profile-avatar" id="profileAvatar">U</div>
 
                 <label>Your Name</label>
-                <input type="text" id="nameInput" placeholder="Enter your name">
+                <input type="text" id="nameInput" placeholder="Your name">
 
-                <label>Monthly Earnings Goal (₹)</label>
+                <label>Monthly Income Goal (₹)</label>
                 <input type="number" id="goalInput" min="1" placeholder="10000">
 
                 <h3>Privacy Settings</h3>
-
                 <label class="checkbox-label">
                     <input type="checkbox" id="shareEarnings">
-                    Allow my earnings to be visible in the leaderboard
+                    Allow my income to appear on the leaderboard
                 </label>
-
                 <label class="checkbox-label">
                     <input type="checkbox" id="shareName">
-                    Allow my name to be visible
+                    Allow my name to appear
                 </label>
 
-                <button class="primary-btn" onclick="saveProfile()">
-                    Save Changes
-                </button>
-
+                <button class="primary-btn" onclick="saveProfile()">Save Changes</button>
             </div>
-
         </section>
 
     </main>
-
 </div>
 
-
-<!-- ADD EARNING MODAL -->
-<div class="modal" id="earningModal">
-
+<!-- RECORD MODAL -->
+<div class="modal" id="recordModal">
     <div class="modal-content">
-
         <div class="modal-heading">
-            <h2>Add Earnings</h2>
-            <button class="close-btn" onclick="closeEarningForm()">×</button>
+            <div>
+                <h2 id="modalTitle">Add Income</h2>
+                <p class="muted" id="modalSubtitle">Record a financial transaction.</p>
+            </div>
+            <button class="close-btn" onclick="closeRecordForm()">×</button>
         </div>
 
-        <form id="earningForm">
+        <form id="recordForm">
+            <input type="hidden" id="recordType">
 
             <label>Amount (₹)</label>
-            <input type="number" id="amountInput" min="1" required>
+            <input type="number" id="amountInput" min="0.01" step="0.01" required>
 
-            <label>Source</label>
-            <input type="text" id="sourceInput" placeholder="Freelancing, Business, Internship..." required>
+            <label id="descriptionLabel">Source / Category</label>
+            <input type="text" id="sourceInput" placeholder="e.g. Freelancing, Food, Travel" required>
+
+            <div id="personField" class="hidden">
+                <label>Person's name</label>
+                <input type="text" id="personInput" placeholder="Who is involved?">
+            </div>
 
             <label>Date</label>
             <input type="date" id="dateInput" required>
 
-            <label>Description</label>
-            <textarea id="descriptionInput" placeholder="What did you earn this from?"></textarea>
+            <label>Notes (optional)</label>
+            <textarea id="notesInput" placeholder="Add a note..."></textarea>
 
-            <label>Optional Proof</label>
-            <input type="file" id="proofInput" accept="image/*,.pdf">
-
-            <p class="form-note">
-                This prototype stores the proof filename only. It does not upload files.
-            </p>
-
-            <button type="submit" class="primary-btn full-btn">
-                Save Earnings
-            </button>
-
+            <button type="submit" class="primary-btn full-btn">Save Record</button>
         </form>
-
     </div>
-
 </div>
 
-
 <script src="script.js"></script>
-
 </body>
 </html>

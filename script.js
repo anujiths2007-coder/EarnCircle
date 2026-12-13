@@ -1,57 +1,93 @@
-// ===================================
-// EARN CIRCLE - MAIN JAVASCRIPT
-// ===================================
+// ==========================================
+// EARN CIRCLE - FINANCIAL TRACKER
+// ==========================================
 
-
-// DEFAULT DATA
+const STORAGE_KEY = "earnCircleData";
 
 const defaultState = {
     name: "Anujith",
     goal: 10000,
-
     shareEarnings: true,
     shareName: true,
-
-    earnings: []
+    transactions: [],
+    debts: []
 };
-
-
-// LOAD SAVED DATA
 
 let state;
 
-try {
-    const saved = localStorage.getItem("earnCircleData");
+// ==========================================
+// LOAD DATA + MIGRATE OLD EARNINGS
+// ==========================================
 
-    state = saved
-        ? { ...defaultState, ...JSON.parse(saved) }
-        : { ...defaultState };
+function loadData() {
+    try {
+        const saved = JSON.parse(
+            localStorage.getItem(STORAGE_KEY) || "null"
+        );
 
-    if (!Array.isArray(state.earnings)) {
-        state.earnings = [];
+        if (!saved) {
+            return { ...defaultState };
+        }
+
+        const loaded = {
+            ...defaultState,
+            ...saved
+        };
+
+        // Preserve previous earnings records.
+        if (Array.isArray(saved.transactions)) {
+            loaded.transactions = saved.transactions;
+        } else {
+            loaded.transactions = (saved.earnings || []).map(item => ({
+                id: String(item.id || Date.now() + Math.random()),
+                type: "income",
+                amount: Number(item.amount) || 0,
+                source: item.source || "Previous earnings",
+                date: item.date || today(),
+                notes: item.description || ""
+            }));
+        }
+
+        loaded.debts = Array.isArray(saved.debts)
+            ? saved.debts
+            : [];
+
+        return loaded;
+
+    } catch (error) {
+        console.error("Data loading error:", error);
+        return { ...defaultState };
     }
-
-} catch (error) {
-    state = { ...defaultState };
 }
 
+state = loadData();
 
 function saveData() {
-    localStorage.setItem("earnCircleData", JSON.stringify(state));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
-
+// ==========================================
 // HELPER FUNCTIONS
+// ==========================================
 
-function getElement(id) {
+function $(id) {
     return document.getElementById(id);
 }
 
+function today() {
+    const date = new Date();
+    const offset = date.getTimezoneOffset();
 
-function formatMoney(amount) {
-    return "₹" + Number(amount || 0).toLocaleString("en-IN");
+    return new Date(date.getTime() - offset * 60000)
+        .toISOString()
+        .slice(0, 10);
 }
 
+function money(value) {
+    return "₹" + Number(value || 0).toLocaleString("en-IN", {
+        maximumFractionDigits: 2
+    });
+}
 
 function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -63,50 +99,99 @@ function escapeHtml(value) {
     }[char]));
 }
 
-
-function getInitial(name) {
+function initial(name) {
     return (name || "U").trim().charAt(0).toUpperCase();
 }
 
-
-function getTotalEarnings() {
-    return state.earnings.reduce((total, item) => {
-        return total + Number(item.amount);
-    }, 0);
+function monthKey(dateString) {
+    return String(dateString).slice(0, 7);
 }
 
-
-function getMonthlyEarnings() {
-    const now = new Date();
-
-    return state.earnings.reduce((total, item) => {
-
-        const date = new Date(item.date + "T00:00:00");
-
-        if (
-            date.getMonth() === now.getMonth() &&
-            date.getFullYear() === now.getFullYear()
-        ) {
-            return total + Number(item.amount);
-        }
-
-        return total;
-
-    }, 0);
+function isCurrentMonth(dateString) {
+    return monthKey(dateString) === today().slice(0, 7);
 }
 
+function percentage(value, maximum) {
+    if (maximum <= 0) return 0;
 
-function getGoalPercentage(amount, goal) {
-    if (goal <= 0) return 0;
-
-    return Math.min(Math.round((amount / goal) * 100), 100);
+    return Math.min(100, (value / maximum) * 100);
 }
 
+function generateId() {
+    return Date.now().toString() +
+        Math.random().toString(16).slice(2);
+}
 
+// ==========================================
+// FINANCIAL CALCULATIONS
+// ==========================================
+
+function sumTransactions(type) {
+    return state.transactions
+        .filter(item => item.type === type)
+        .reduce((sum, item) => sum + Number(item.amount), 0);
+}
+
+function totalIncome() {
+    return sumTransactions("income");
+}
+
+function totalExpenses() {
+    return sumTransactions("expense");
+}
+
+function outstanding(type) {
+    return state.debts
+        .filter(item => item.type === type)
+        .reduce((sum, item) => {
+            const remaining =
+                Number(item.amount) - Number(item.repaid || 0);
+
+            return sum + Math.max(0, remaining);
+        }, 0);
+}
+
+function borrowedTotal() {
+    return outstanding("borrowed");
+}
+
+function lentTotal() {
+    return outstanding("lent");
+}
+
+function netCash() {
+    return totalIncome() - totalExpenses();
+}
+
+function adjustedPosition() {
+    return netCash() - borrowedTotal() + lentTotal();
+}
+
+function monthlyTotal(type) {
+    return state.transactions
+        .filter(item =>
+            item.type === type &&
+            isCurrentMonth(item.date)
+        )
+        .reduce((sum, item) => sum + Number(item.amount), 0);
+}
+
+// ==========================================
 // NAVIGATION
+// ==========================================
+
+const pageTitles = {
+    dashboard: "Dashboard",
+    finances: "Financial Overview",
+    earnings: "Income",
+    expenses: "Expenses",
+    debts: "Debt Tracker",
+    leaderboard: "Leaderboard",
+    challenges: "Challenges",
+    profile: "My Profile"
+};
 
 function showPage(pageName) {
-
     document.querySelectorAll(".page").forEach(page => {
         page.classList.remove("active");
     });
@@ -115,149 +200,363 @@ function showPage(pageName) {
         button.classList.remove("active");
     });
 
-    const selectedPage = getElement(pageName);
+    const page = $(pageName);
 
-    if (!selectedPage) return;
+    if (!page) return;
 
-    selectedPage.classList.add("active");
+    page.classList.add("active");
 
-    const selectedButton = document.querySelector(
+    const button = document.querySelector(
         `.nav-btn[data-page="${pageName}"]`
     );
 
-    if (selectedButton) {
-        selectedButton.classList.add("active");
+    if (button) {
+        button.classList.add("active");
     }
 
-    const titles = {
-        dashboard: "Dashboard",
-        earnings: "My Earnings",
-        leaderboard: "Leaderboard",
-        challenges: "Challenges",
-        profile: "My Profile"
-    };
-
-    getElement("pageTitle").textContent = titles[pageName];
+    $("pageTitle").textContent =
+        pageTitles[pageName] || "EarnCircle";
 
     renderAll();
 }
 
-
 document.querySelectorAll(".nav-btn").forEach(button => {
-
     button.addEventListener("click", () => {
         showPage(button.dataset.page);
     });
-
 });
 
-
-// PROFILE DISPLAY
+// ==========================================
+// PROFILE IDENTITY
+// ==========================================
 
 function updateIdentity() {
+    const letter = initial(state.name);
 
-    const initial = getInitial(state.name);
-
-    getElement("topName").textContent = state.name;
-    getElement("topAvatar").textContent = initial;
-    getElement("profileAvatar").textContent = initial;
-    getElement("welcomeName").textContent = state.name;
-
+    $("topName").textContent = state.name;
+    $("topAvatar").textContent = letter;
+    $("profileAvatar").textContent = letter;
+    $("welcomeName").textContent = state.name;
 }
 
+// ==========================================
+// CHART DATA
+// ==========================================
 
-// DASHBOARD
+function lastSixMonths() {
+    const result = [];
+    const current = new Date();
 
-function renderDashboard() {
+    for (let i = 5; i >= 0; i--) {
+        const date = new Date(
+            current.getFullYear(),
+            current.getMonth() - i,
+            1
+        );
 
-    const total = getTotalEarnings();
-    const monthly = getMonthlyEarnings();
+        const key =
+            date.getFullYear() + "-" +
+            String(date.getMonth() + 1).padStart(2, "0");
 
-    const percentage = getGoalPercentage(monthly, state.goal);
-
-    getElement("totalEarnings").textContent = formatMoney(total);
-
-    getElement("monthlyEarnings").textContent = formatMoney(monthly);
-
-    getElement("totalRecords").textContent = state.earnings.length;
-
-    getElement("goalProgress").textContent = percentage + "%";
-
-    getElement("goalAmount").textContent = formatMoney(state.goal);
-
-    getElement("goalBar").style.width = percentage + "%";
-
-    getElement("goalMessage").textContent =
-        percentage >= 100
-            ? "Congratulations! You reached your goal!"
-            : formatMoney(Math.max(state.goal - monthly, 0)) + " left to reach your goal.";
-
-    renderRecentEarnings();
-
-}
-
-
-function renderRecentEarnings() {
-
-    const container = getElement("recentEarnings");
-
-    const recent = [...state.earnings]
-        .sort((a, b) => b.date.localeCompare(a.date))
-        .slice(0, 5);
-
-    if (recent.length === 0) {
-
-        container.innerHTML = `
-            <p class="empty-message">
-                No earnings yet. Add your first earning!
-            </p>
-        `;
-
-        return;
+        result.push({
+            key,
+            label: date.toLocaleDateString("en-IN", {
+                month: "short"
+            })
+        });
     }
 
-    container.innerHTML = recent.map(item => `
+    return result;
+}
 
-        <div class="earning-item">
+function chartData() {
+    return lastSixMonths().map(month => {
+        const income = state.transactions
+            .filter(item =>
+                item.type === "income" &&
+                monthKey(item.date) === month.key
+            )
+            .reduce((sum, item) => sum + Number(item.amount), 0);
 
-            <div>
-                <strong>${escapeHtml(item.source)}</strong>
-                <p>${escapeHtml(item.date)}</p>
+        const expense = state.transactions
+            .filter(item =>
+                item.type === "expense" &&
+                monthKey(item.date) === month.key
+            )
+            .reduce((sum, item) => sum + Number(item.amount), 0);
+
+        return {
+            ...month,
+            income,
+            expense
+        };
+    });
+}
+
+function renderIncomeExpenseChart(containerId) {
+    const container = $(containerId);
+
+    if (!container) return;
+
+    const data = chartData();
+
+    const max = Math.max(
+        1,
+        ...data.map(item =>
+            Math.max(item.income, item.expense)
+        )
+    );
+
+    container.innerHTML = data.map(item => {
+        const incomeHeight =
+            percentage(item.income, max);
+
+        const expenseHeight =
+            percentage(item.expense, max);
+
+        return `
+            <div class="chart-month">
+
+                <div class="bar-pair">
+
+                    <div
+                        class="bar income-bar"
+                        style="height:${incomeHeight}%"
+                        title="Income: ${money(item.income)}">
+                    </div>
+
+                    <div
+                        class="bar expense-bar"
+                        style="height:${expenseHeight}%"
+                        title="Expenses: ${money(item.expense)}">
+                    </div>
+
+                </div>
+
+                <span>${escapeHtml(item.label)}</span>
+
+            </div>
+        `;
+    }).join("");
+}
+
+// ==========================================
+// DEBT CHART
+// ==========================================
+
+function renderDebtChart() {
+    const container = $("debtChart");
+
+    if (!container) return;
+
+    const borrowed = borrowedTotal();
+    const lent = lentTotal();
+
+    const max = Math.max(1, borrowed, lent);
+
+    container.innerHTML = `
+
+        <div class="debt-meter">
+
+            <div class="debt-meter-label">
+                <span>You owe</span>
+                <strong>${money(borrowed)}</strong>
             </div>
 
-            <strong class="amount">
-                ${formatMoney(item.amount)}
-            </strong>
+            <div class="debt-meter-track">
+                <div
+                    class="debt-meter-fill borrowed-fill"
+                    style="width:${percentage(borrowed, max)}%">
+                </div>
+            </div>
 
         </div>
 
-    `).join("");
+        <div class="debt-meter">
 
+            <div class="debt-meter-label">
+                <span>Owed to you</span>
+                <strong>${money(lent)}</strong>
+            </div>
+
+            <div class="debt-meter-track">
+                <div
+                    class="debt-meter-fill lent-fill"
+                    style="width:${percentage(lent, max)}%">
+                </div>
+            </div>
+
+        </div>
+
+    `;
 }
 
+// ==========================================
+// DASHBOARD
+// ==========================================
 
-// EARNINGS PAGE
+function renderDashboard() {
+    const income = totalIncome();
+    const expenses = totalExpenses();
 
-function renderEarnings() {
+    $("totalIncome").textContent = money(income);
+    $("totalExpenses").textContent = money(expenses);
 
-    const table = getElement("earningsTable");
+    $("totalBorrowed").textContent =
+        money(borrowedTotal());
 
-    if (state.earnings.length === 0) {
+    $("totalLent").textContent =
+        money(lentTotal());
 
-        table.innerHTML = `
-            <tr>
-                <td colspan="4">No earnings recorded yet.</td>
-            </tr>
+    $("netBalance").textContent =
+        money(netCash());
+
+    $("adjustedPosition").textContent =
+        money(adjustedPosition());
+
+    const monthIncome = monthlyTotal("income");
+    const monthExpenses = monthlyTotal("expense");
+
+    $("monthIncome").textContent = money(monthIncome);
+    $("monthExpenses").textContent = money(monthExpenses);
+
+    $("monthRemaining").textContent =
+        money(monthIncome - monthExpenses);
+
+    const spendingRate = percentage(
+        monthExpenses,
+        Math.max(1, monthIncome)
+    );
+
+    $("expenseBar").style.width =
+        spendingRate + "%";
+
+    $("expenseMessage").textContent =
+        monthIncome === 0
+            ? "Add income to see your monthly spending ratio."
+            : monthExpenses > monthIncome
+                ? "Your spending is higher than your income this month."
+                : "You're spending within your recorded monthly income.";
+
+    renderIncomeExpenseChart("dashboardChart");
+    renderRecentActivity();
+}
+
+// ==========================================
+// FINANCIAL OVERVIEW
+// ==========================================
+
+function renderFinances() {
+    renderIncomeExpenseChart("financeChart");
+    renderDebtChart();
+
+    $("overviewBorrowed").textContent =
+        money(borrowedTotal());
+
+    $("overviewLent").textContent =
+        money(lentTotal());
+
+    $("overviewIncome").textContent =
+        money(totalIncome());
+
+    $("overviewExpenses").textContent =
+        money(totalExpenses());
+
+    $("overviewCash").textContent =
+        money(netCash());
+
+    $("overviewAdjusted").textContent =
+        money(adjustedPosition());
+}
+
+// ==========================================
+// RECENT ACTIVITY
+// ==========================================
+
+function renderRecentActivity() {
+    const transactions = state.transactions.map(item => ({
+        ...item,
+        label: item.source,
+        displayType: item.type
+    }));
+
+    const debts = state.debts.map(item => ({
+        ...item,
+        label: item.person || item.source,
+        displayType: item.type
+    }));
+
+    const activity = [...transactions, ...debts]
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .slice(0, 6);
+
+    if (!activity.length) {
+        $("recentActivity").innerHTML = `
+            <p class="empty-state">
+                No activity yet. Add your first record!
+            </p>
         `;
-
         return;
     }
 
-    const sorted = [...state.earnings]
+    const labels = {
+        income: "Income",
+        expense: "Expense",
+        borrowed: "Borrowed",
+        lent: "Lent"
+    };
+
+    $("recentActivity").innerHTML = activity.map(item => {
+
+        const positive =
+            item.displayType === "income" ||
+            item.displayType === "lent";
+
+        return `
+            <div class="earning-item">
+
+                <div>
+                    <strong>${escapeHtml(item.label || "Record")}</strong>
+
+                    <p>
+                        ${labels[item.displayType]} ·
+                        ${escapeHtml(item.date)}
+                    </p>
+                </div>
+
+                <strong class="${positive ? "positive" : "negative"}">
+                    ${money(item.amount)}
+                </strong>
+
+            </div>
+        `;
+
+    }).join("");
+}
+
+// ==========================================
+// INCOME + EXPENSE TABLES
+// ==========================================
+
+function renderTransactionTable(type, containerId) {
+    const container = $(containerId);
+
+    if (!container) return;
+
+    const items = state.transactions
+        .filter(item => item.type === type)
         .sort((a, b) => b.date.localeCompare(a.date));
 
-    table.innerHTML = sorted.map(item => `
+    if (!items.length) {
+        container.innerHTML = `
+            <tr>
+                <td colspan="4">No records yet.</td>
+            </tr>
+        `;
+        return;
+    }
 
+    container.innerHTML = items.map(item => `
         <tr>
 
             <td>${escapeHtml(item.source)}</td>
@@ -265,60 +564,231 @@ function renderEarnings() {
             <td>${escapeHtml(item.date)}</td>
 
             <td class="amount">
-                ${formatMoney(item.amount)}
+                ${money(item.amount)}
             </td>
 
             <td>
                 <button
                     class="delete-btn"
-                    onclick="deleteEarning('${item.id}')">
+                    onclick="deleteTransaction('${item.id}')">
                     Delete
                 </button>
             </td>
 
         </tr>
-
     `).join("");
-
 }
 
+function deleteTransaction(id) {
+    if (!confirm("Delete this transaction?")) return;
 
-// OPEN FORM
+    state.transactions = state.transactions.filter(
+        item => item.id !== id
+    );
 
-function openEarningForm() {
-
-    getElement("earningForm").reset();
-
-    getElement("dateInput").value =
-        new Date().toISOString().slice(0, 10);
-
-    getElement("earningModal").classList.add("show");
-
+    saveData();
+    renderAll();
 }
 
+// ==========================================
+// DEBT TRACKER
+// ==========================================
 
-function closeEarningForm() {
+function renderDebts() {
+    $("debtBorrowedCard").textContent =
+        money(borrowedTotal());
 
-    getElement("earningModal").classList.remove("show");
+    $("debtLentCard").textContent =
+        money(lentTotal());
 
+    const items = [...state.debts]
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+    if (!items.length) {
+        $("debtTable").innerHTML = `
+            <tr>
+                <td colspan="5">No debt records yet.</td>
+            </tr>
+        `;
+        return;
+    }
+
+    $("debtTable").innerHTML = items.map(item => {
+
+        const remaining = Math.max(
+            0,
+            Number(item.amount) - Number(item.repaid || 0)
+        );
+
+        const typeLabel =
+            item.type === "borrowed"
+                ? "You borrowed"
+                : "You lent";
+
+        return `
+            <tr>
+
+                <td>${typeLabel}</td>
+
+                <td>${escapeHtml(item.person || "Not specified")}</td>
+
+                <td>${money(item.amount)}</td>
+
+                <td class="amount">
+                    ${money(remaining)}
+                </td>
+
+                <td>
+
+                    ${remaining > 0 ? `
+                        <button
+                            class="repay-btn"
+                            onclick="repayDebt('${item.id}')">
+                            Repay
+                        </button>
+                    ` : `
+                        <span class="positive">Settled</span>
+                    `}
+
+                    <button
+                        class="delete-btn"
+                        onclick="deleteDebt('${item.id}')">
+                        Delete
+                    </button>
+
+                </td>
+
+            </tr>
+        `;
+
+    }).join("");
 }
 
+// ==========================================
+// REPAYMENT
+// ==========================================
 
-// ADD EARNINGS
+function repayDebt(id) {
+    const item = state.debts.find(
+        debt => debt.id === id
+    );
 
-getElement("earningForm").addEventListener("submit", function(event) {
+    if (!item) return;
+
+    const remaining = Math.max(
+        0,
+        Number(item.amount) - Number(item.repaid || 0)
+    );
+
+    const answer = prompt(
+        `Outstanding amount: ${money(remaining)}\nEnter repayment amount:`
+    );
+
+    if (answer === null) return;
+
+    const amount = Number(answer);
+
+    if (
+        !Number.isFinite(amount) ||
+        amount <= 0 ||
+        amount > remaining
+    ) {
+        alert("Enter a valid repayment amount.");
+        return;
+    }
+
+    item.repaid =
+        Number(item.repaid || 0) + amount;
+
+    saveData();
+    renderAll();
+
+    alert("Repayment recorded successfully!");
+}
+
+function deleteDebt(id) {
+    if (!confirm("Delete this debt record?")) return;
+
+    state.debts = state.debts.filter(
+        item => item.id !== id
+    );
+
+    saveData();
+    renderAll();
+}
+
+// ==========================================
+// ADD RECORD FORM
+// ==========================================
+
+function openRecordForm(type) {
+    $("recordForm").reset();
+
+    $("recordType").value = type;
+    $("dateInput").value = today();
+
+    const titles = {
+        income: "Add Income",
+        expense: "Add Expense",
+        borrowed: "Record Money Borrowed",
+        lent: "Record Money Lent"
+    };
+
+    const hints = {
+        income: "Record money you received.",
+        expense: "Record money you spent.",
+        borrowed: "Record money you borrowed.",
+        lent: "Record money you lent."
+    };
+
+    $("modalTitle").textContent = titles[type];
+    $("modalSubtitle").textContent = hints[type];
+
+    $("descriptionLabel").textContent =
+        type === "income"
+            ? "Income Source"
+            : type === "expense"
+                ? "Expense Category"
+                : "Description";
+
+    $("sourceInput").placeholder =
+        type === "income"
+            ? "Freelancing, salary, business..."
+            : type === "expense"
+                ? "Food, travel, shopping..."
+                : "Reason for the loan...";
+
+    $("personField").classList.toggle(
+        "hidden",
+        type !== "borrowed" && type !== "lent"
+    );
+
+    $("recordModal").classList.add("show");
+}
+
+function closeRecordForm() {
+    $("recordModal").classList.remove("show");
+}
+
+// ==========================================
+// SAVE RECORD
+// ==========================================
+
+$("recordForm").addEventListener("submit", function(event) {
 
     event.preventDefault();
 
-    const amount = Number(getElement("amountInput").value);
+    const type = $("recordType").value;
+    const amount = Number($("amountInput").value);
+    const source = $("sourceInput").value.trim();
+    const date = $("dateInput").value;
+    const person = $("personInput").value.trim();
+    const notes = $("notesInput").value.trim();
 
-    const source = getElement("sourceInput").value.trim();
-
-    const date = getElement("dateInput").value;
-
-    const description = getElement("descriptionInput").value.trim();
-
-    const proofFile = getElement("proofInput").files[0];
+    if (!["income", "expense", "borrowed", "lent"].includes(type)) {
+        alert("Invalid record type.");
+        return;
+    }
 
     if (!Number.isFinite(amount) || amount <= 0) {
         alert("Enter a valid amount.");
@@ -326,171 +796,146 @@ getElement("earningForm").addEventListener("submit", function(event) {
     }
 
     if (!source || !date) {
-        alert("Please fill in the required fields.");
+        alert("Please complete all required fields.");
         return;
     }
 
-    const earning = {
+    if (
+        (type === "borrowed" || type === "lent") &&
+        !person
+    ) {
+        alert("Please enter the person's name.");
+        return;
+    }
 
-        id: Date.now().toString(),
+    const id = generateId();
 
-        amount: amount,
+    if (type === "income" || type === "expense") {
 
-        source: source,
+        state.transactions.push({
+            id,
+            type,
+            amount,
+            source,
+            date,
+            notes
+        });
 
-        date: date,
+    } else {
 
-        description: description,
-
-        proofName: proofFile ? proofFile.name : ""
-
-    };
-
-    state.earnings.push(earning);
-
-    saveData();
-
-    closeEarningForm();
-
-    renderAll();
-
-    alert("Earnings added successfully!");
-
-});
-
-
-// DELETE EARNINGS
-
-function deleteEarning(id) {
-
-    const confirmed = confirm("Delete this earning record?");
-
-    if (!confirmed) return;
-
-    state.earnings = state.earnings.filter(item => item.id !== id);
-
-    saveData();
-
-    renderAll();
-
-}
-
-
-// LEADERBOARD
-
-function renderLeaderboard() {
-
-    const container = getElement("leaderboardList");
-
-    const users = [
-
-        {
-            name: "Rahul",
-            amount: 18000
-        },
-
-        {
-            name: "Priya",
-            amount: 14500
-        },
-
-        {
-            name: "Karan",
-            amount: 12000
-        }
-
-    ];
-
-    if (state.shareName && state.shareEarnings) {
-
-        users.push({
-            name: state.name,
-            amount: getMonthlyEarnings(),
-            currentUser: true
+        state.debts.push({
+            id,
+            type,
+            amount,
+            repaid: 0,
+            source,
+            person,
+            date,
+            notes
         });
 
     }
 
+    saveData();
+    closeRecordForm();
+    renderAll();
+
+    alert("Record saved successfully!");
+});
+
+// Close modal by clicking outside.
+$("recordModal").addEventListener("click", function(event) {
+    if (event.target === this) {
+        closeRecordForm();
+    }
+});
+
+// ==========================================
+// LEADERBOARD
+// ==========================================
+
+function renderLeaderboard() {
+
+    const users = [
+        { name: "Rahul", amount: 18000 },
+        { name: "Priya", amount: 14500 },
+        { name: "Karan", amount: 12000 }
+    ];
+
+    if (state.shareName && state.shareEarnings) {
+        users.push({
+            name: state.name + " (You)",
+            amount: monthlyTotal("income")
+        });
+    }
+
     users.sort((a, b) => b.amount - a.amount);
 
-    container.innerHTML = users.map((user, index) => `
+    $("leaderboardList").innerHTML =
+        users.map((user, index) => `
+            <div class="rank-item">
 
-        <div class="rank-item">
+                <span>
+                    <strong class="rank-number">
+                        #${index + 1}
+                    </strong>
 
-            <div class="rank-left">
-
-                <span class="rank-number">
-                    #${index + 1}
-                </span>
-
-                <span class="rank-name">
                     ${escapeHtml(user.name)}
-                    ${user.currentUser ? "(You)" : ""}
                 </span>
+
+                <strong class="rank-amount">
+                    ${money(user.amount)}
+                </strong>
 
             </div>
-
-            <span class="rank-amount">
-                ${formatMoney(user.amount)}
-            </span>
-
-        </div>
-
-    `).join("");
-
+        `).join("");
 }
 
-
+// ==========================================
 // CHALLENGES
+// ==========================================
 
 function renderChallenges() {
 
-    const total = getTotalEarnings();
+    const total = totalIncome();
+    const monthly = monthlyTotal("income");
 
-    const monthly = getMonthlyEarnings();
+    $("challengeIncome").textContent =
+        `${money(total)} / ${money(1000)}`;
 
-    const firstGoal = getGoalPercentage(total, 1000);
+    $("challengeGoal").textContent =
+        money(state.goal);
 
-    const secondGoal = getGoalPercentage(monthly, state.goal);
+    $("challengeOneBar").style.width =
+        percentage(total, 1000) + "%";
 
-    getElement("challengeOneBar").style.width = firstGoal + "%";
-
-    getElement("challengeOneText").textContent =
-        firstGoal + "% completed";
-
-    getElement("challengeTwoBar").style.width = secondGoal + "%";
-
-    getElement("challengeTwoText").textContent =
-        secondGoal + "% completed";
-
-    getElement("challengeGoal").textContent = formatMoney(state.goal);
-
+    $("challengeTwoBar").style.width =
+        percentage(monthly, state.goal) + "%";
 }
 
-
+// ==========================================
 // PROFILE
+// ==========================================
 
 function loadProfile() {
 
-    getElement("nameInput").value = state.name;
+    $("nameInput").value = state.name;
+    $("goalInput").value = state.goal;
 
-    getElement("goalInput").value = state.goal;
+    $("shareEarnings").checked =
+        state.shareEarnings;
 
-    getElement("shareEarnings").checked = state.shareEarnings;
-
-    getElement("shareName").checked = state.shareName;
-
+    $("shareName").checked =
+        state.shareName;
 }
-
 
 function saveProfile() {
 
-    const name = getElement("nameInput").value.trim();
-
-    const goal = Number(getElement("goalInput").value);
+    const name = $("nameInput").value.trim();
+    const goal = Number($("goalInput").value);
 
     if (!name) {
-        alert("Please enter your name.");
+        alert("Enter your name.");
         return;
     }
 
@@ -500,56 +945,50 @@ function saveProfile() {
     }
 
     state.name = name;
-
     state.goal = goal;
 
     state.shareEarnings =
-        getElement("shareEarnings").checked;
+        $("shareEarnings").checked;
 
     state.shareName =
-        getElement("shareName").checked;
+        $("shareName").checked;
 
     saveData();
-
     renderAll();
 
     alert("Profile updated successfully!");
-
 }
 
-
+// ==========================================
 // RENDER EVERYTHING
+// ==========================================
 
 function renderAll() {
 
     updateIdentity();
 
     renderDashboard();
+    renderFinances();
 
-    renderEarnings();
+    renderTransactionTable(
+        "income",
+        "incomeTable"
+    );
 
+    renderTransactionTable(
+        "expense",
+        "expenseTable"
+    );
+
+    renderDebts();
     renderLeaderboard();
-
     renderChallenges();
-
     loadProfile();
-
 }
 
-
-// CLOSE MODAL WHEN CLICKING OUTSIDE
-
-getElement("earningModal").addEventListener("click", function(event) {
-
-    if (event.target === this) {
-        closeEarningForm();
-    }
-
-});
-
-
+// ==========================================
 // START APPLICATION
+// ==========================================
 
 renderAll();
-
 showPage("dashboard");
