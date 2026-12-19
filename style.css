@@ -443,3 +443,12 @@ textarea { min-height: 75px; resize: vertical; }
     .chart { gap: 4px; }
     .bar { width: 35%; }
 }
+
+.logout-btn {
+    background: #26382e;
+    color: #39d98a;
+    border: 1px solid #39d98a;
+    padding: 9px 15px;
+    border-radius: 8px;
+    cursor: pointer;
+}

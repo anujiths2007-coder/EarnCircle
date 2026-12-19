@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EarnCircle | Login</title>
+    <link rel="stylesheet" href="login.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<div class="login-container">
+    <div class="logo">Earn<span>Circle</span></div>
+
+    <h1 id="heading">Welcome Back</h1>
+    <p id="subtitle">Login to continue your growth journey.</p>
+
+    <form id="authForm">
+        <input type="text" id="fullName" placeholder="Your name">
+        
+        <input type="email" id="email" placeholder="Email address" required>
+
+        <input type="password" id="password"
+               placeholder="Password" required minlength="6">
+
+        <button type="submit" id="submitBtn">Login</button>
+    </form>
+
+    <button id="googleBtn" class="google-btn">
+        🌐 Continue with Google
+    </button>
+
+    <button id="forgotBtn" class="forgot-btn">
+        Forgot password?
+    </button>
+
+    <p id="message"></p>
+
+    <p class="switch">
+        <span id="switchText">Don't have an account?</span>
+        <a href="#" id="switchBtn">Create Account</a>
+    </p>
+</div>
+
+<script src="login.js"></script>
+</body>
+</html>

@@ -35,15 +35,20 @@
     <main class="main">
 
         <header class="topbar">
-            <div>
-                <h2 id="pageTitle">Dashboard</h2>
-                <p class="subtitle">Your personal financial growth space.</p>
-            </div>
-            <div class="user-info">
-                <span id="topName">User</span>
-                <div class="avatar" id="topAvatar">U</div>
-            </div>
-        </header>
+    <div>
+        <h2 id="pageTitle">Dashboard</h2>
+        <p class="subtitle">Your personal financial growth space.</p>
+    </div>
+
+    <div class="user-info">
+        <span id="topName">User</span>
+        <div class="avatar" id="topAvatar">U</div>
+
+        <button onclick="logoutEarnCircle()" class="logout-btn">
+            Logout
+        </button>
+    </div>
+</header>
 
         <!-- DASHBOARD -->
         <section id="dashboard" class="page active">
@@ -389,6 +394,18 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://bktjkdjwtpywqtmzzqmd.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_tKTyffZmryJD4M8cqzIMiQ_0sAD90c_";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);
+</script>
+
 <script src="script.js"></script>
 </body>
 </html>

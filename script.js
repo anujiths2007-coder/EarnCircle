@@ -1,6 +1,16 @@
 // ==========================================
 // EARN CIRCLE - FINANCIAL TRACKER
 // ==========================================
+(async function protectDashboard() {
+
+    const { data } = await supabaseClient.auth.getSession();
+
+    if (!data.session) {
+        window.location.href = "login.html";
+        return;
+    }
+
+})();
 
 const STORAGE_KEY = "earnCircleData";
 
@@ -993,3 +1003,21 @@ function renderAll() {
 renderAll();
 showPage("dashboard");
 
+async function logoutEarnCircle() {
+    await supabaseClient.auth.signOut();
+    window.location.href = "login.html";
+}
+
+async function loadUserName() {
+    const { data: { user } } = await supabaseClient.auth.getUser();
+
+    if (user) {
+        const name = user.user_metadata.full_name || user.email;
+
+        document.getElementById("topName").textContent = name;
+        document.getElementById("topAvatar").textContent =
+            name.charAt(0).toUpperCase();
+    }
+}
+
+loadUserName();

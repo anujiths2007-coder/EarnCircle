@@ -1,0 +1,120 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #090e0c;
+    color: white;
+    padding: 20px;
+}
+
+.login-container {
+    width: 100%;
+    max-width: 420px;
+    background: #141c18;
+    padding: 40px;
+    border-radius: 18px;
+    border: 1px solid #26382e;
+    text-align: center;
+}
+
+.logo {
+    font-size: 30px;
+    font-weight: bold;
+    color: white;
+    margin-bottom: 35px;
+}
+
+.logo span {
+    color: #39d98a;
+}
+
+h1 {
+    font-size: 28px;
+    margin-bottom: 10px;
+}
+
+.subtitle, p {
+    color: #a4b2a9;
+}
+
+#subtitle {
+    margin-bottom: 30px;
+}
+
+input {
+    width: 100%;
+    padding: 15px;
+    margin-bottom: 15px;
+    background: #202b24;
+    border: 1px solid #34463a;
+    border-radius: 8px;
+    color: white;
+    outline: none;
+}
+
+input:focus {
+    border-color: #39d98a;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 15px;
+}
+
+#submitBtn {
+    background: #39d98a;
+    color: #07130c;
+    margin-top: 5px;
+}
+
+#submitBtn:hover {
+    background: #28bd73;
+}
+
+.google-btn {
+    margin-top: 15px;
+    background: white;
+    color: #222;
+}
+
+.forgot-btn {
+    background: transparent;
+    color: #39d98a;
+    margin-top: 12px;
+}
+
+.switch {
+    margin-top: 25px;
+    font-size: 14px;
+}
+
+.switch a {
+    color: #39d98a;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+#message {
+    margin-top: 15px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+@media(max-width: 450px) {
+    .login-container {
+        padding: 25px;
+    }
+}
